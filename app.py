@@ -1374,22 +1374,29 @@ elif page == "Integrated rG4–APA analysis":
                         & mapping["mapping_status"].eq("validated")
                     ].copy()
 
-                    validated_rg4 = rg4[
-                        rg4["sequence_id"]
-                        .apply(normalize_transcript_id)
-                        .isin(validated_ids)
-                    ].copy()
+                   
+# Generate unique rG4 regions from all screening records
+                   unique_rg4 = build_unique_rg4_regions(rg4)
 
-                    if validated_rg4.empty:
+# Keep only regions belonging to successfully validated transcripts
+                  validated_rg4 = unique_rg4[
+                     unique_rg4["sequence_id"].isin(validated_ids)
+                   ].copy()
 
-                        raise ValueError(
-                            "No rG4 candidates belong to transcripts "
-                            "with validated exon mappings."
-                        )
+# Preserve the prediction methods in the integrated results
+                validated_rg4["candidate_type"] = (
+                    validated_rg4["candidate_methods"]
+                )
 
-                    with st.spinner(
-                        "Mapping rG4 candidates and comparing APA annotations..."
-                    ):
+# Unique regions do not have an individual prediction score
+               validated_rg4["score"] = None
+
+               if validated_rg4.empty:
+                raise ValueError(
+                 "No unique rG4 regions belong to transcripts "
+                 "with validated exon mappings."
+                )
+
 
                         integrated = integrate_gene_level_apa(
                             validated_rg4,
