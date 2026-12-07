@@ -1374,22 +1374,14 @@ elif page == "Integrated rG4–APA analysis":
                         & mapping["mapping_status"].eq("validated")
                     ].copy()
 
-                   
-                    # Generate unique rG4 regions from all screening records
+                    # Merge overlapping candidates from both screening methods
+                    # before genomic mapping, so integration uses unique rG4 regions.
                     unique_rg4 = build_unique_rg4_regions(rg4)
 
-                    # Keep only regions belonging to successfully validated transcripts
+                    # Retain only unique regions from validated transcripts.
                     validated_rg4 = unique_rg4[
                         unique_rg4["sequence_id"].isin(validated_ids)
                     ].copy()
-
-                    # Preserve the prediction methods in the integrated results
-                    validated_rg4["candidate_type"] = (
-                        validated_rg4["candidate_methods"]
-                    )
-
-                    # Unique regions do not have an individual prediction score
-                    validated_rg4["score"] = None
 
                     if validated_rg4.empty:
                         raise ValueError(
@@ -1397,6 +1389,17 @@ elif page == "Integrated rG4–APA analysis":
                             "with validated exon mappings."
                         )
 
+                    # Keep the methods that identified each merged region.
+                    validated_rg4["candidate_type"] = (
+                        validated_rg4["candidate_methods"]
+                    )
+
+                    # A merged region may represent multiple source scores.
+                    validated_rg4["score"] = None
+
+                    with st.spinner(
+                        "Mapping unique rG4 regions and comparing APA annotations..."
+                    ):
                         integrated = integrate_gene_level_apa(
                             validated_rg4,
                             apa,
@@ -1532,13 +1535,24 @@ elif page == "Integrated rG4–APA analysis":
                         use_container_width=True
                     )
 
-                    st.warning(
-                        "Interpretation: these results show gene-level "
-                        "genomic overlap between predicted rG4 regions "
-                        "and annotated PAS intervals. They do not establish "
-                        "transcript-specific APA usage, differential APA "
-                        "activity or a causal rG4-mediated mechanism."
-                    )
+                    if overlap_count == 0:
+                        st.warning(
+                            "Interpretation: no qualifying gene-level genomic "
+                            "overlap was detected between the mapped rG4 regions "
+                            "and the retrieved PAS intervals using the current "
+                            "overlap criteria. This does not prove that rG4 has "
+                            "no relationship with APA. The analysis is based on "
+                            "gene-level annotations, not transcript-specific APA "
+                            "usage or differential APA activity."
+                        )
+                    else:
+                        st.info(
+                            f"{overlap_count} mapped rG4 candidate region(s) "
+                            "overlap gene-level PAS annotation intervals. "
+                            "This positional overlap does not establish "
+                            "transcript-specific APA usage, differential APA "
+                            "activity or a causal rG4-mediated mechanism."
+                        )
 
 
 
