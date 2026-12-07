@@ -1375,28 +1375,27 @@ elif page == "Integrated rG4–APA analysis":
                     ].copy()
 
                    
-# Generate unique rG4 regions from all screening records
-                   unique_rg4 = build_unique_rg4_regions(rg4)
+                    # Generate unique rG4 regions from all screening records
+                    unique_rg4 = build_unique_rg4_regions(rg4)
 
-# Keep only regions belonging to successfully validated transcripts
-                  validated_rg4 = unique_rg4[
-                     unique_rg4["sequence_id"].isin(validated_ids)
-                   ].copy()
+                    # Keep only regions belonging to successfully validated transcripts
+                    validated_rg4 = unique_rg4[
+                        unique_rg4["sequence_id"].isin(validated_ids)
+                    ].copy()
 
-# Preserve the prediction methods in the integrated results
-                validated_rg4["candidate_type"] = (
-                    validated_rg4["candidate_methods"]
-                )
+                    # Preserve the prediction methods in the integrated results
+                    validated_rg4["candidate_type"] = (
+                        validated_rg4["candidate_methods"]
+                    )
 
-# Unique regions do not have an individual prediction score
-               validated_rg4["score"] = None
+                    # Unique regions do not have an individual prediction score
+                    validated_rg4["score"] = None
 
-               if validated_rg4.empty:
-                raise ValueError(
-                 "No unique rG4 regions belong to transcripts "
-                 "with validated exon mappings."
-                )
-
+                    if validated_rg4.empty:
+                        raise ValueError(
+                            "No unique rG4 regions belong to transcripts "
+                            "with validated exon mappings."
+                        )
 
                         integrated = integrate_gene_level_apa(
                             validated_rg4,
